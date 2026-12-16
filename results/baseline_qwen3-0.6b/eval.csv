@@ -1,0 +1,7 @@
+run,model,checkpoint,level,solve_rate,cell_accuracy,format_rate,mean_length
+baseline_qwen3-0.6b,Qwen/Qwen3-0.6B-Base,base,1,0.01,0.01,0.03,759.42
+baseline_qwen3-0.6b,Qwen/Qwen3-0.6B-Base,base,2,0.01,0.01,0.01,744.395
+baseline_qwen3-0.6b,Qwen/Qwen3-0.6B-Base,base,3,0.0,0.0,0.005,855.625
+baseline_qwen3-0.6b,Qwen/Qwen3-0.6B-Base,base,4,0.0,0.0,0.0,834.39
+baseline_qwen3-0.6b,Qwen/Qwen3-0.6B-Base,base,5,0.0,0.0,0.0,766.325
+baseline_qwen3-0.6b,Qwen/Qwen3-0.6B-Base,base,6,0.0,0.0,0.005,769.1

@@ -1,0 +1,9 @@
+model,example,format,solve,cell_accuracy,truncated,mean_length,closed_reasoning
+Qwen/Qwen3-0.6B-Base,False,0.03,0.0,0.0,0.59,736.85,0.11
+Qwen/Qwen3-0.6B-Base,True,0.01,0.0,0.0,0.91,954.01,0.08
+Qwen/Qwen3-1.7B-Base,False,0.48,0.13,0.1518,0.31,598.46,0.68
+Qwen/Qwen3-1.7B-Base,True,0.39,0.06,0.06,0.44,679.26,0.57
+Qwen/Qwen3-4B-Base,False,0.6,0.37,0.463,0.27,657.95,0.7
+Qwen/Qwen3-4B-Base,True,0.58,0.38,0.4584,0.29,694.52,0.68
+Qwen/Qwen2.5-1.5B,False,0.01,0.0,0.0,0.08,389.19,0.57
+Qwen/Qwen2.5-1.5B,True,0.04,0.0,0.0,0.57,832.25,0.35

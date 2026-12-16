@@ -1,0 +1,6 @@
+# Curriculum question: same model and budget as qwen3-1.7b.yaml, but adaptive difficulty.
+base: default.yaml
+run: grpo_qwen3-1.7b-curriculum
+model: Qwen/Qwen3-1.7B-Base
+data:
+  curriculum: adaptive

@@ -1,0 +1,4 @@
+# Scale experiment: uniform mix of all 6 levels.
+base: default.yaml
+run: grpo_qwen3-0.6b
+model: Qwen/Qwen3-0.6B-Base

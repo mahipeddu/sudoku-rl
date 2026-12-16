@@ -1,0 +1,50 @@
+# Shared defaults. Run configs say `base: default.yaml` and override what they change.
+# Keys under `grpo` go straight into trl.GRPOConfig (output_dir, max_completion_length, reward_weights,
+# generation_kwargs and seed are set by src/train.py).
+
+run: null                  # results/<run>/ ; required
+model: null                # HF id of the base model; required
+seed: 0
+gpu_memory_utilization: 0.85   # vLLM share of the 16 GB; with UNSLOTH_VLLM_STANDBY the KV cache is freed while training
+dump_every: 10             # save all completions of every 10th step to train_completions.jsonl (0 = never)
+
+lora:
+  r: 32                    # <= 64 (src.evaluate serves adapters with max_lora_rank=64)
+  alpha: 64
+  dropout: 0.0
+  target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+
+data:
+  test_set: data/test_set.jsonl   # puzzles in here are never trained on
+  levels: [1, 2, 3, 4, 5, 6]
+  curriculum: fixed        # fixed: uniform over levels | adaptive: one level at a time, see src/curriculum.py
+  threshold: 0.8           # adaptive: move up when solve rate over the last `window` completions >= threshold
+  window: 256
+  review: 0.2              # adaptive: share of puzzles drawn from levels already passed
+
+# Unweighted reward parts (src/rewards.py) times these weights, summed, then normalised within each group.
+rewards:
+  format: 0.2
+  cell_accuracy: 1.0
+  rules: 0.5
+  solve: 2.0
+
+grpo:
+  max_steps: 400
+  num_generations: 8                 # completions per puzzle (one GRPO group)
+  per_device_train_batch_size: 8     # completions per micro-batch
+  gradient_accumulation_steps: 8     # -> 64 completions = 8 puzzles per optimizer step, one rollout per step
+  learning_rate: 1.0e-5              # LoRA needs a higher LR than full fine-tuning (~1e-6 for GRPO)
+  lr_scheduler_type: constant_with_warmup
+  warmup_steps: 10
+  weight_decay: 0.0
+  max_grad_norm: 1.0
+  optim: adamw_8bit
+  temperature: 1.0
+  top_p: 1.0
+  beta: 0.0                          # no KL term and no reference model (DAPO / Dr. GRPO practice)
+  loss_type: dapo
+  scale_rewards: group
+  logging_steps: 1
+  save_steps: 50
+  report_to: none                    # metrics go to results/<run>/train_log.jsonl

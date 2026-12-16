@@ -1,0 +1,7 @@
+# Scale experiment: uniform mix of all 6 levels.
+base: default.yaml
+run: grpo_qwen3-4b
+model: Qwen/Qwen3-4B-Base
+grpo:
+  per_device_train_batch_size: 4     # smaller micro-batches to fit 16 GB; same 64 completions per step
+  gradient_accumulation_steps: 16

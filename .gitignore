@@ -1,0 +1,12 @@
+# environment and caches
+.venv/
+__pycache__/
+.pytest_cache/
+unsloth_compiled_cache/
+_unsloth_temporary_saved_buffers/
+# run outputs: checkpoints and logs stay local
+logs/
+results/*/checkpoint-*/
+results/grpo_*/
+results/timing_*/
+results/*/eval.log

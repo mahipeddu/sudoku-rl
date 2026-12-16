@@ -1,0 +1,4 @@
+# Comparison with TinyZero (Qwen2.5 family): uniform mix of all 6 levels.
+base: default.yaml
+run: grpo_qwen2.5-1.5b
+model: Qwen/Qwen2.5-1.5B
