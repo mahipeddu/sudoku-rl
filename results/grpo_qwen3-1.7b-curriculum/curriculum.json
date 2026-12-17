@@ -1,0 +1,17 @@
+{
+ "final_level": 4,
+ "promotions": [
+  {
+   "step": 79,
+   "level": 2
+  },
+  {
+   "step": 89,
+   "level": 3
+  },
+  {
+   "step": 96,
+   "level": 4
+  }
+ ]
+}

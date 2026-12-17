@@ -13,6 +13,7 @@ import argparse
 import copy
 import json
 import os
+import re
 import time
 from pathlib import Path
 
@@ -125,20 +126,58 @@ def make_callback(out: Path, cur: Curriculum):
                 f.write(json.dumps(row, default=float) + "\n")
 
         def on_save(self, args, state, control, **kw):
+            # Written last, so its presence marks the checkpoint as complete (see is_complete).
             ckpt = out / f"checkpoint-{state.global_step}"
             ckpt.mkdir(parents=True, exist_ok=True)
-            (ckpt / "curriculum.json").write_text(json.dumps(cur.state_dict()))
+            write_atomic(ckpt / "curriculum.json", json.dumps(cur.state_dict()))
 
         def on_train_end(self, args, state, control, **kw):
-            (out / "curriculum.json").write_text(json.dumps(
+            write_atomic(out / "curriculum.json", json.dumps(
                 {"final_level": cur.level, "promotions": cur.promotions}, indent=1))
 
     return Logger()
 
 
+CKPT_FILES = ("adapter_model.safetensors", "optimizer.pt", "trainer_state.json", "curriculum.json")
+
+
+def is_complete(ckpt: Path) -> bool:
+    """Trainer writes model, optimizer, rng, trainer_state.json in that order, then our callback writes
+    curriculum.json; a power cut mid-save leaves some of these missing or empty."""
+    return all((ckpt / f).is_file() and (ckpt / f).stat().st_size > 0 for f in CKPT_FILES)
+
+
 def last_checkpoint(out: Path) -> Path | None:
-    ckpts = sorted(out.glob("checkpoint-*"), key=lambda p: int(p.name.split("-")[1]))
-    return ckpts[-1] if ckpts else None
+    """Latest complete checkpoint-<step> in `out`."""
+    ckpts = [p for p in out.glob("checkpoint-*") if re.fullmatch(r"checkpoint-\d+", p.name) and is_complete(p)]
+    return max(ckpts, key=lambda p: int(p.name.split("-")[1]), default=None)
+
+
+def write_atomic(path: Path, text: str) -> None:
+    tmp = path.with_name(path.name + ".tmp")
+    with tmp.open("w") as f:
+        f.write(text)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, path)
+
+
+def trim_jsonl(path: Path, max_step: int) -> None:
+    """Keep rows with step <= max_step (drops steps redone after a resume, and a half-written last line)."""
+    if not path.exists():
+        return
+    keep = []
+    for line in path.read_text().splitlines():
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if row.get("step", 0) <= max_step:
+            keep.append(line + "\n")
+    write_atomic(path, "".join(keep))
+
+
+LOGS = ("train_log.jsonl", "train_completions.jsonl")
 
 
 # ---------------------------------------------------------------- main
@@ -175,13 +214,21 @@ def main() -> None:
 
     ckpt = last_checkpoint(out) if a.resume else None
     if a.resume and ckpt is None:
-        raise FileNotFoundError(f"--resume: no checkpoint in {out}")
+        print(f"--resume: no complete checkpoint in {out}, starting from step 0", flush=True)
     if not a.resume and last_checkpoint(out) is not None:
         raise FileExistsError(f"{out} already has checkpoints; use --resume or a new run name")
-    if ckpt is not None and (ckpt / "curriculum.json").exists():
-        cur.load_state_dict(json.loads((ckpt / "curriculum.json").read_text()))
     out.mkdir(parents=True, exist_ok=True)
-    (out / "config.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False))
+    if ckpt is not None:
+        step = int(ckpt.name.split("-")[1])
+        print(f"resuming from {ckpt}", flush=True)
+        cur.load_state_dict(json.loads((ckpt / "curriculum.json").read_text()))
+        for name in LOGS:  # steps after the checkpoint will be redone
+            trim_jsonl(out / name, step)
+    else:  # fresh start: keep logs of an earlier failed attempt, but out of the way
+        for name in LOGS:
+            if (out / name).exists():
+                (out / name).rename(out / f"{name}.old-{int(time.time())}")
+    write_atomic(out / "config.yaml", yaml.safe_dump(cfg, sort_keys=False))
 
     # Unsloth must be imported before trl / transformers / peft so its patches apply.
     from unsloth import FastLanguageModel

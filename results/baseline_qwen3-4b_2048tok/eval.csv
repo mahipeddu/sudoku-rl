@@ -1,0 +1,7 @@
+run,model,checkpoint,level,solve_rate,cell_accuracy,format_rate,mean_length
+baseline_qwen3-4b_2048tok,Qwen/Qwen3-4B-Base,base,1,0.785,0.785,0.755,676.715
+baseline_qwen3-4b_2048tok,Qwen/Qwen3-4B-Base,base,2,0.695,0.705,0.75,775.275
+baseline_qwen3-4b_2048tok,Qwen/Qwen3-4B-Base,base,3,0.47,0.565,0.755,816.74
+baseline_qwen3-4b_2048tok,Qwen/Qwen3-4B-Base,base,4,0.11,0.3082,0.58,1047.245
+baseline_qwen3-4b_2048tok,Qwen/Qwen3-4B-Base,base,5,0.235,0.3475,0.45,1059.005
+baseline_qwen3-4b_2048tok,Qwen/Qwen3-4B-Base,base,6,0.015,0.1583,0.53,1149.545

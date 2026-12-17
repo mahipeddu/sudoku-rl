@@ -39,7 +39,9 @@ def read_jsonl(p: Path) -> list[dict]:
 
 
 def read_csv(p: Path) -> list[dict]:
-    return list(csv.DictReader(p.open())) if p.exists() else []
+    if not p.exists():
+        return []
+    return [r for r in csv.DictReader(p.open()) if None not in r.values()]  # skip a half-written row
 
 
 def max_steps(run: str) -> int:
@@ -114,19 +116,23 @@ def render() -> str:
         steps = [r for r in rows if "reward" in r]
         total = max_steps(run)
         step = steps[-1]["step"] if steps else 0
-        finished = any("train_runtime" in r for r in rows)
+        finished = bool(rows) and "train_runtime" in rows[-1]  # a resumed run appends new steps after it
         evals = read_csv(d / "eval.csv")
         evaluated = {r["checkpoint"] for r in evals}
-        failed = re.search(rf"train {re.escape(run)} exit (\d+)", log)
-        failed = failed and failed.group(1) not in ("0", "124")
-        skipped = f"skip {run}" in log
+        final_evaluated = f"checkpoint-{step}" in evaluated
+        # Only the latest train event for this run counts: a re-run after a failure is not a failure.
+        restart = log.rfind("chain start")  # events before the latest (re)start of the chain are history
+        events = re.findall(rf"(train|skip) {re.escape(run)}(?: exit (\d+)|[ :(])", log[max(restart, 0):])
+        last_event = events[-1] if events else None
+        failed = bool(last_event and last_event[1] and last_event[1] not in ("0", "124"))
+        skipped = bool(last_event and last_event[0] == "skip")
         sps = sec_per_step(rows) or est
 
         if failed:
             status = f"FAILED (see logs/{run}.train.log)"
         elif skipped:
             status = "skipped (deadline)"
-        elif finished and evaluated:
+        elif finished and final_evaluated:
             status = "done"
         elif finished:
             status = "evaluating" if running else "trained, not evaluated"

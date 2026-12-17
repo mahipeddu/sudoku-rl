@@ -7,6 +7,12 @@ _unsloth_temporary_saved_buffers/
 # run outputs: checkpoints and logs stay local
 logs/
 results/*/checkpoint-*/
-results/grpo_*/
+# training runs: keep only what scripts/figures.py needs (metrics, configs, final eval answers)
+results/grpo_*/*
+!results/grpo_*/eval.csv
+!results/grpo_*/train_log.jsonl
+!results/grpo_*/config.yaml
+!results/grpo_*/curriculum.json
+!results/grpo_qwen3-*/eval_completions_checkpoint-500.jsonl
 results/timing_*/
 results/*/eval.log

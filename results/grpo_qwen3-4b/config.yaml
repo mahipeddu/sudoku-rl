@@ -1,0 +1,54 @@
+run: grpo_qwen3-4b
+model: Qwen/Qwen3-4B-Base
+seed: 0
+gpu_memory_utilization: 0.85
+dump_every: 10
+lora:
+  r: 32
+  alpha: 64
+  dropout: 0.0
+  target_modules:
+  - q_proj
+  - k_proj
+  - v_proj
+  - o_proj
+  - gate_proj
+  - up_proj
+  - down_proj
+data:
+  test_set: data/test_set.jsonl
+  levels:
+  - 1
+  - 2
+  - 3
+  - 4
+  - 5
+  - 6
+  curriculum: fixed
+  threshold: 0.8
+  window: 256
+  review: 0.2
+rewards:
+  format: 0.2
+  cell_accuracy: 1.0
+  rules: 0.5
+  solve: 2.0
+grpo:
+  max_steps: 500
+  num_generations: 8
+  per_device_train_batch_size: 4
+  gradient_accumulation_steps: 16
+  learning_rate: 1.0e-05
+  lr_scheduler_type: constant_with_warmup
+  warmup_steps: 10
+  weight_decay: 0.0
+  max_grad_norm: 1.0
+  optim: adamw_8bit
+  temperature: 1.0
+  top_p: 1.0
+  beta: 0.0
+  loss_type: dapo
+  scale_rewards: group
+  logging_steps: 1
+  save_steps: 50
+  report_to: none

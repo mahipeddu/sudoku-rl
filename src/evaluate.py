@@ -52,16 +52,28 @@ def evaluate(model: str, run: str, lora: str | None = None, test: str = "data/te
     d = Path(out_dir) / run
     save_jsonl(rows, d / f"eval_completions_{ckpt}.jsonl")
     summary = summarise(rows)
-    csv_path = d / "eval.csv"
-    new = not csv_path.exists()
-    with csv_path.open("a", newline="") as f:
-        w = csv.DictWriter(f, FIELDS)
-        if new:
-            w.writeheader()
-        for level, m in summary.items():
-            w.writerow({"run": run, "model": model, "checkpoint": ckpt, "level": level,
-                        **{k: round(v, 4) for k, v in m.items()}})
+    new_rows = [{"run": run, "model": model, "checkpoint": ckpt, "level": level,
+                 **{k: round(v, 4) for k, v in m.items()}} for level, m in summary.items()]
+    write_csv(d / "eval.csv", new_rows, replace=(run, ckpt))
     return summary
+
+
+def write_csv(path: Path, new_rows: list[dict], replace: tuple[str, str]) -> None:
+    """Rewrite eval.csv atomically: old rows minus those of the same (run, checkpoint), plus new_rows.
+    A crash leaves either the old or the new file, never a half-written row; re-evaluating replaces."""
+    old = []
+    if path.exists():
+        with path.open(newline="") as f:
+            old = [r for r in csv.DictReader(f)
+                   if None not in r.values() and (r["run"], r["checkpoint"]) != replace]  # drops broken rows
+    tmp = path.with_name(path.name + ".tmp")
+    with tmp.open("w", newline="") as f:
+        w = csv.DictWriter(f, FIELDS)
+        w.writeheader()
+        w.writerows(old + new_rows)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, path)
 
 
 if __name__ == "__main__":
