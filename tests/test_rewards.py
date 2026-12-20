@@ -1,9 +1,8 @@
-from src.rewards import REWARD_FUNCS, score, total
+from src.rewards import REWARD_FUNCS, score
 from src.sudoku import rule_fraction
 
 SOL = [[1, 2, 3, 4], [3, 4, 1, 2], [2, 1, 4, 3], [4, 3, 2, 1]]
 PUZ = [[0, 0, 3, 4], [3, 4, 1, 2], [2, 1, 4, 3], [4, 3, 2, 1]]
-W = {"format": 0.2, "cell_accuracy": 1.0, "rules": 0.5, "solve": 2.0}
 
 
 def answer(g):
@@ -13,7 +12,6 @@ def answer(g):
 def test_correct():
     s = score(answer(SOL), PUZ, SOL)
     assert s == {"format": 1.0, "cell_accuracy": 1.0, "rules": 1.0, "solve": 1.0}
-    assert abs(total(s, W) - 3.7) < 1e-9
 
 
 def test_half_correct():

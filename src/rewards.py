@@ -29,10 +29,6 @@ def score(completion: str, puzzle: Grid, solution: Grid) -> dict[str, float]:
     return out
 
 
-def total(parts: dict[str, float], weights: dict[str, float]) -> float:
-    return sum(weights[k] * parts[k] for k in COMPONENTS)
-
-
 def _component(name: str):
     def fn(completions: list[str], puzzle: list[Grid], solution: list[Grid], **_) -> list[float]:
         return [score(c, p, s)[name] for c, p, s in zip(completions, puzzle, solution)]

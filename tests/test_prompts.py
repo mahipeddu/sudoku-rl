@@ -1,4 +1,4 @@
-from src.prompts import build_prompt, cell_offsets, has_format, parse_answer
+from src.prompts import build_prompt, has_format, parse_answer
 
 PUZ = [[1, 0, 3, 4], [3, 4, 1, 2], [2, 1, 4, 3], [4, 3, 2, 1]]
 GOOD = " the blank is 2 </reasoning>\n<answer>\n1 2 3 4\n3 4 1 2\n2 1 4 3\n4 3 2 1\n</answer>"
@@ -8,12 +8,6 @@ def test_prompt_contains_grid():
     p = build_prompt(PUZ)
     assert "1 0 3 4\n3 4 1 2" in p and p.endswith(" <reasoning>") and "2 rows x 2 columns" in p
     assert "2 rows x 3 columns" in build_prompt([[0] * 6 for _ in range(6)])
-
-
-def test_cell_offsets():
-    p = build_prompt(PUZ)
-    for (r, c), i in cell_offsets(PUZ).items():
-        assert p[i] == str(PUZ[r][c])
 
 
 def test_parse_good():

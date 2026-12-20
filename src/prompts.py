@@ -29,34 +29,24 @@ def build_prompt(puzzle: Grid) -> str:
     return TEMPLATE.format(n=n, br=br, bc=bc, grid=to_text(puzzle))
 
 
-def cell_offsets(puzzle: Grid) -> dict[tuple[int, int], int]:
-    """Character offset in build_prompt(puzzle) of every cell's digit."""
-    prompt, grid = build_prompt(puzzle), to_text(puzzle)
-    start = prompt.index("Puzzle:\n" + grid) + len("Puzzle:\n")
-    n = len(puzzle)
-    return {(r, c): start + r * (2 * n) + 2 * c for r in range(n) for c in range(n)}
-
-
 def parse_answer(completion: str, n: int) -> Grid | None:
     """Grid from the last <answer> block, or None if missing or malformed."""
-    try:
-        blocks = _ANSWER.findall(completion)
-        if not blocks:
-            return None
-        lines = [ln.split() for ln in blocks[-1].strip().splitlines() if ln.strip()]
-        if len(lines) != n or any(len(ln) != n for ln in lines):
-            return None
-        if not all(t.isdigit() and 1 <= int(t) <= n for ln in lines for t in ln):
-            return None
-        return [[int(t) for t in ln] for ln in lines]
-    except Exception:
+    if not isinstance(completion, str):
         return None
+    blocks = _ANSWER.findall(completion)
+    if not blocks:
+        return None
+    lines = [ln.split() for ln in blocks[-1].strip().splitlines() if ln.strip()]
+    if len(lines) != n or any(len(ln) != n for ln in lines):
+        return None
+    if not all(t.isdigit() and 1 <= int(t) <= n for ln in lines for t in ln):
+        return None
+    return [[int(t) for t in ln] for ln in lines]
 
 
 def has_format(completion: str, n: int) -> bool:
     """`</reasoning>` precedes a well-shaped <answer> block."""
-    try:
-        end = completion.find("</reasoning>")
-        return 0 <= end < completion.rfind("<answer>") and parse_answer(completion, n) is not None
-    except Exception:
+    if not isinstance(completion, str):
         return False
+    end = completion.find("</reasoning>")
+    return 0 <= end < completion.rfind("<answer>") and parse_answer(completion, n) is not None
