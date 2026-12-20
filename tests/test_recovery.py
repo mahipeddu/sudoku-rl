@@ -1,4 +1,4 @@
-"""Recovery after crashes / power cuts: half-written checkpoints, logs and result files."""
+"""Recovery after a crash: half-written checkpoints, logs and result files."""
 import csv
 import json
 
@@ -17,7 +17,7 @@ def make_ckpt(root, step, files=CKPT_FILES, empty=()):
 def test_last_checkpoint_skips_half_written(tmp_path):
     make_ckpt(tmp_path, 50)
     make_ckpt(tmp_path, 100)
-    make_ckpt(tmp_path, 150, files=CKPT_FILES[:-1])  # power cut before curriculum.json
+    make_ckpt(tmp_path, 150, files=CKPT_FILES[:-1])  # crashed before curriculum.json
     make_ckpt(tmp_path, 200, empty=("optimizer.pt",))  # file created but never flushed
     (tmp_path / "checkpoint-250.incomplete").mkdir()
     assert last_checkpoint(tmp_path).name == "checkpoint-100"
