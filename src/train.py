@@ -31,8 +31,6 @@ from src.sudoku import load_jsonl
 PROMPT_ROOM = 512  # max_seq_length = MAX_TOKENS + PROMPT_ROOM, same as src.evaluate's max_model_len
 
 
-# ---------------------------------------------------------------- config
-
 def _merge(base: dict, over: dict) -> dict:
     out = copy.deepcopy(base)
     for k, v in over.items():
@@ -51,30 +49,16 @@ def load_config(path: str | Path) -> dict:
 
 
 def check_config(cfg: dict) -> None:
-    for k in ("run", "model"):
-        if not cfg.get(k):
-            raise ValueError(f"config needs `{k}`")
-    if set(cfg["rewards"]) != set(COMPONENTS):
-        raise ValueError(f"rewards must have exactly the keys {COMPONENTS}, got {sorted(cfg['rewards'])}")
     g = cfg["grpo"]
-    batch = g["per_device_train_batch_size"] * g["gradient_accumulation_steps"]
-    if batch % g["num_generations"]:
-        raise ValueError(f"per_device_train_batch_size * gradient_accumulation_steps ({batch}) "
-                         f"must be a multiple of num_generations ({g['num_generations']})")
-    if cfg["lora"]["r"] > 64:
-        raise ValueError("lora.r must be <= 64 (src.evaluate serves adapters with max_lora_rank=64)")
-    for k in ("output_dir", "max_completion_length", "reward_weights", "generation_kwargs", "seed",
-              "remove_unused_columns", "dataloader_num_workers"):
-        if k in g:
-            raise ValueError(f"grpo.{k} is set by train.py; remove it from the config")
+    assert g["per_device_train_batch_size"] * g["gradient_accumulation_steps"] % g["num_generations"] == 0, \
+        "batch size must be a multiple of num_generations"
+    assert cfg["lora"]["r"] <= 64, "src.evaluate serves adapters with max_lora_rank=64"
 
 
 def prompts_per_step(cfg: dict) -> int:
     g = cfg["grpo"]
     return g["per_device_train_batch_size"] * g["gradient_accumulation_steps"] // g["num_generations"]
 
-
-# ---------------------------------------------------------------- data, rewards, logging
 
 def build_data(cfg: dict) -> tuple[Curriculum, PuzzleStream]:
     d = cfg["data"]
@@ -143,7 +127,7 @@ CKPT_FILES = ("adapter_model.safetensors", "optimizer.pt", "trainer_state.json",
 
 def is_complete(ckpt: Path) -> bool:
     """Trainer writes model, optimizer, rng, trainer_state.json in that order, then our callback writes
-    curriculum.json; a power cut mid-save leaves some of these missing or empty."""
+    curriculum.json; a crash mid-save leaves some of these missing or empty."""
     return all((ckpt / f).is_file() and (ckpt / f).stat().st_size > 0 for f in CKPT_FILES)
 
 
@@ -179,8 +163,6 @@ def trim_jsonl(path: Path, max_step: int) -> None:
 
 LOGS = ("train_log.jsonl", "train_completions.jsonl")
 
-
-# ---------------------------------------------------------------- main
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
