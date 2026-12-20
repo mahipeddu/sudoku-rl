@@ -2,8 +2,11 @@
 
 **Learning Sudoku from Reward Alone: How Model Size Limits What Reinforcement Learning Can Teach a Small Transformer**
 
-CentraleSupélec, Deep Learning, 2026
+CentraleSupélec - Deep Learning Group Project
+
 Mahardhi PEDDU, Prakriti GUPTA, Paul-Andreas LAIZE
+
+Video: [link to recording](https://centralesupelec-my.sharepoint.com/:v:/g/personal/paul-andreas_laize_student-cs_fr/IQCQtpxr-EVfRa87wepoDu53AYuQ4RmIW5xT_Bly6C59MC4?nav=eyJyZWZlcnJhbEluZm8iOnsicmVmZXJyYWxBcHAiOiJPbmVEcml2ZUZvckJ1c2luZXNzIiwicmVmZXJyYWxBcHBQbGF0Zm9ybSI6IldlYiIsInJlZmVycmFsTW9kZSI6InZpZXciLCJyZWZlcnJhbEluZm8iOiJNeUZpbGVzTGlua0NvcHkifX0&e=Jiz5ah)
 
 Train Qwen3 base models (0.6B, 1.7B, 4B) to solve 4×4 and 6×6 Sudoku with GRPO and LoRA. The only signal is a reward on the answer grid: no worked solutions and no supervised fine-tuning. We then also test the trained models on 9×9 grids they never saw.
 
