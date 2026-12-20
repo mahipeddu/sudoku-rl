@@ -1,4 +1,4 @@
-"""9x9 extension of sudoku-rl, without changing the repo.
+"""9x9 test set and evaluation: patches src.sudoku for 3x3 boxes and levels L7-L9.
   python x9.py gen OUT            build the 9x9 test set (L7: 5, L8: 20, L9: 40 blanks; 200 each, seed 4321)
   python x9.py eval <evaluate.py args>   run src.evaluate with 9x9 grids enabled
 Run from the sudoku-rl folder (it imports src.*)."""

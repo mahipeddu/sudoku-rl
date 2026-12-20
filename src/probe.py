@@ -40,7 +40,7 @@ def make_set(size: int, n: int, seed: int) -> list[tuple[list, list]]:
 
 @torch.no_grad()
 def last_token_states(model, tok, prompts: list[str], batch: int = 32) -> torch.Tensor:
-    """[layers+1, N, d] hidden states at each prompt's last token (fp16, CPU)."""
+    """(layers+1, N, d) hidden states at each prompt's last token (fp16, CPU)."""
     out = []
     for i in range(0, len(prompts), batch):
         enc = tok(prompts[i:i + batch], return_tensors="pt", padding=True).to(model.device)
@@ -52,7 +52,7 @@ def last_token_states(model, tok, prompts: list[str], batch: int = 32) -> torch.
 
 
 def targets(puzzles: list[tuple[list, list]], size: int):
-    """Per cell: blank mask [N, C], solution one-hot [N, C, n], candidate bits [N, C, n]."""
+    """Per cell: blank mask (N, C), solution one-hot (N, C, n), candidate bits (N, C, n)."""
     N, C = len(puzzles), size * size
     blank = torch.zeros(N, C, dtype=torch.bool)
     sol = torch.zeros(N, C, size)
@@ -70,7 +70,7 @@ def targets(puzzles: list[tuple[list, list]], size: int):
 
 
 def fit_eval(X: torch.Tensor, blank, sol, cand, split) -> dict[str, float]:
-    """Ridge probes for every cell on one layer's features X [N, d]; accuracy on the test split."""
+    """Ridge probes for every cell on one layer's features X (N, d); accuracy on the test split."""
     tr, va, te = split
     mu, sd = X[tr].mean(0), X[tr].std(0) + 1e-4
     X = (X - mu) / sd

@@ -3,9 +3,8 @@
     .venv/bin/python scripts/figures.py
 
 Figures whose data is not there yet (probes, 2048-token evaluation) are skipped with a note.
-Colours: model size is ordinal -> one blue ramp, light (small) to dark (large); unordered runs use
-the first three categorical slots of the dataviz reference palette (blue, orange, aqua), which are
-validated as colour-blind safe together. Base models are dashed, RL-trained models solid.
+Colors: darker blue = bigger model; blue/orange/aqua for the other runs. Base models are dashed,
+RL-trained models solid.
 """
 import csv
 import json
@@ -29,10 +28,9 @@ from src.prompts import parse_answer  # noqa: E402
 OUT = ROOT / "figures"
 RES = ROOT / "results"
 
-# ---------------------------------------------------------------- style
 INK, INK2, GRID = "#191919", "#666666", "#e6e6e6"
-SIZE_COLOR = {"0.6B": "#84b9f3", "1.7B": "#257de0", "4B": "#0e3d7e"}  # ordinal blue ramp 250/450/700
-BLUE, ORANGE, AQUA = "#257de0", "#f47230", "#00b894"  # categorical slots 1-3
+SIZE_COLOR = {"0.6B": "#84b9f3", "1.7B": "#257de0", "4B": "#0e3d7e"}  # light to dark = small to big
+BLUE, ORANGE, AQUA = "#257de0", "#f47230", "#00b894"
 BASE_GRAY = "#b3b3b3"
 SEQ = LinearSegmentedColormap.from_list(
     # starts at a very pale blue, not white: a 0% cell must not look like a missing one
@@ -45,7 +43,6 @@ SIZES = {  # label -> (base model id, baseline run, RL run)
     "1.7B": ("Qwen/Qwen3-1.7B-Base", "baseline_qwen3-1.7b", "grpo_qwen3-1.7b"),
     "4B": ("Qwen/Qwen3-4B-Base", "baseline_qwen3-4b", "grpo_qwen3-4b"),
 }
-PARAMS = {"0.6B": 0.6, "1.7B": 1.7, "4B": 4.0}
 
 plt.rcParams.update({
     "font.family": "DejaVu Sans", "font.size": 10, "axes.titlesize": 11, "axes.titleweight": "bold",
@@ -73,13 +70,12 @@ def pct(ax, axis="y"):
 
 
 def grid_split(ax, y=1.0):
-    """Vertical rule between the 4×4 levels and the 6×6 levels."""
+    """Vertical rule between the 4x4 levels and the 6x6 levels."""
     ax.axvline(4.5, color=INK2, lw=0.8, zorder=0)
     ax.text(2.5, y, "4×4 grids", ha="center", va="bottom", color=INK2, fontsize=9)
     ax.text(5.5, y, "6×6 grids", ha="center", va="bottom", color=INK2, fontsize=9)
 
 
-# ---------------------------------------------------------------- data
 def read_csv(p: Path) -> list[dict]:
     if not p.exists():
         return []
@@ -134,7 +130,6 @@ def load_jsonl(p: Path) -> list[dict]:
     return [json.loads(l) for l in p.read_text().splitlines() if l.strip()] if p.exists() else []
 
 
-# ---------------------------------------------------------------- figures
 def fig_main():
     """Solve rate vs difficulty, one line per model size, before and after RL (step 500)."""
     fig, ax = plt.subplots(figsize=(8, 4.8))
@@ -163,13 +158,13 @@ def fig_main():
 
 
 def fig_gain_3d():
-    """3D bars: base solve rate (gray) plus the gain from RL (size colour), level × model size."""
+    """3D bars: base solve rate (gray) plus the gain from RL (size color), level x model size."""
     fig = plt.figure(figsize=(9, 6.6))
     ax = fig.add_subplot(projection="3d")
     w = 0.5
 
     def faces(hex_color):
-        """Per-face colours (bottom, top, front, back, left, right): a mild fixed shading that keeps the hue."""
+        """Per-face colors (bottom, top, front, back, left, right): a mild fixed shading that keeps the hue."""
         rgb = np.array(matplotlib.colors.to_rgb(hex_color))
         light, dark = rgb + (1 - rgb) * 0.25, rgb * 0.82
         return [rgb, light, rgb, rgb, dark, dark]
@@ -203,7 +198,7 @@ def fig_gain_3d():
 
 
 def fig_learning_curves():
-    """Mean solve rate over training, all levels and the hard levels (L4–L6)."""
+    """Mean solve rate over training, all levels and the hard levels (L4-L6)."""
     runs = {f"Qwen3-{s}": (SIZES[s][2], SIZES[s][1], SIZE_COLOR[s], "-") for s in SIZES}
     runs["Qwen2.5-1.5B"] = ("grpo_qwen2.5-1.5b", "baseline_qwen2.5-1.5b", ORANGE, "-")
     fig, axes = plt.subplots(1, 2, figsize=(11, 4.2), sharex=True)
@@ -235,7 +230,7 @@ def fig_learning_curves():
 
 
 def fig_landscape_3d():
-    """3D surfaces: training step × level × solve rate, one panel per model size."""
+    """3D surfaces: training step x level x solve rate, one panel per model size."""
     fig = plt.figure(figsize=(15, 5.2))
     for i, (size, (_, base, run)) in enumerate(SIZES.items()):
         steps, per = curve(run, base)
@@ -262,7 +257,7 @@ def fig_landscape_3d():
 
 
 def fig_heatmaps():
-    """Level × checkpoint heatmaps for every run: shows collapses at a glance."""
+    """Level x checkpoint heatmaps for every run: shows collapses at a glance."""
     runs = [("Qwen3-0.6B", "grpo_qwen3-0.6b", "baseline_qwen3-0.6b"),
             ("Qwen3-1.7B", "grpo_qwen3-1.7b", "baseline_qwen3-1.7b"),
             ("Qwen3-4B", "grpo_qwen3-4b", "baseline_qwen3-4b"),
@@ -331,7 +326,7 @@ def fig_dynamics():
 
 
 def fig_curriculum_transfer():
-    """Fixed mix vs adaptive curriculum vs 4×4-only training (all Qwen3-1.7B, first 300 steps)."""
+    """Fixed mix vs adaptive curriculum vs 4x4-only training (all Qwen3-1.7B, first 300 steps)."""
     runs = [("fixed mix of all levels", "grpo_qwen3-1.7b", BLUE),
             ("adaptive curriculum", "grpo_qwen3-1.7b-curriculum", ORANGE),
             ("4×4 puzzles only", "grpo_qwen3-1.7b-4x4only", AQUA)]
@@ -393,7 +388,7 @@ def fig_families():
 
 
 def grids_in(text: str, n: int) -> list[tuple]:
-    """Complete n×n grids (digits 1..n, n per line, n consecutive lines) written in a text."""
+    """Complete nxn grids (digits 1..n, n per line, n consecutive lines) written in a text."""
     lines = [ln.split() for ln in text.splitlines()]
     ok = [len(ln) == n and all(t.isdigit() and 1 <= int(t) <= n for t in ln) for ln in lines]
     out, i = [], 0
